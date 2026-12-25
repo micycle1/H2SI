@@ -48,7 +48,7 @@ public class H2SIBenchmark {
 	public void testRoundTripComplexes(Blackhole bh) {
 		for (double[] hsi : hsiValues) {
 			Complex[] complexes = H2SI.hsiToH2si(hsi[0], hsi[1], hsi[2]);
-			double[] result = H2SI.h2sitoHSI(complexes);
+			double[] result = H2SI.h2siToHsi(complexes);
 			bh.consume(result);
 		}
 	}
@@ -63,7 +63,7 @@ public class H2SIBenchmark {
 	public void testRoundTripComponents(Blackhole bh) {
 		for (double[] hsi : hsiValues) {
 			double[] components = H2SI.hsiToH2siReals(hsi[0], hsi[1], hsi[2]);
-			double[] result = H2SI.h2siRealsToHSI(components);
+			double[] result = H2SI.h2siRealsToHsi(components);
 			bh.consume(result);
 		}
 	}
