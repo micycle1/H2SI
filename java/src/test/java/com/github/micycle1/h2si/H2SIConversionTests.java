@@ -111,7 +111,60 @@ class H2SIConversionTests {
 			assertEquals(iComplexes[1].getReal(), iComponents[2], TOLERANCE);
 			assertEquals(iComplexes[2].getReal(), iComponents[4], TOLERANCE);
 			assertEquals(iComplexes[2].getImaginary(), iComponents[5], TOLERANCE);
+
+			double lengthSq = 0;
+			for (double c : iComponents) {
+				lengthSq += c * c;
+			}
+			assertEquals(1, lengthSq, TOLERANCE, "Interpolated colours should have unit length");
 		}
+	}
+
+	/**
+	 * Tests that black and white (the limits of intensity) convert to finite,
+	 * correct components in both forms.
+	 */
+	@Test
+	void testBlackAndWhite() {
+		double[] black = { 0, 1, 0, 0, 0, 0 };
+		double[] white = { 1, 0, 0, 0, 0, 0 };
+
+		assertArrayEquals(black, H2SI.hsiToH2siReals(0, 0, 0), TOLERANCE);
+		assertArrayEquals(white, H2SI.hsiToH2siReals(0, 0, 1), TOLERANCE);
+		assertArrayEquals(black, toReals(H2SI.hsiToH2si(0, 0, 0)), TOLERANCE);
+		assertArrayEquals(white, toReals(H2SI.hsiToH2si(0, 0, 1)), TOLERANCE);
+	}
+
+	/**
+	 * Tests the midpoints of known colour pairs against their expected HSI values.
+	 */
+	@Test
+	void testInterpolationMidpoints() {
+		double[] black = H2SI.rgbToHSI(0, 0, 0);
+		double[] white = H2SI.rgbToHSI(1, 1, 1);
+		double[] red = H2SI.rgbToHSI(1, 0, 0);
+		double[] green = H2SI.rgbToHSI(0, 1, 0);
+
+		assertMidpoint(black, white, 0, 0.5);
+		assertMidpoint(red, green, 10 / 13d, 0.5);
+		assertMidpoint(red, white, 1 / 3d, 0.9);
+	}
+
+	private static void assertMidpoint(double[] hsiA, double[] hsiB, double expectedS, double expectedI) {
+		double[] fromReals = H2SI.h2siRealsToHSI(H2SI.interpolateH2siReals(H2SI.hsiToH2siReals(hsiA[0], hsiA[1], hsiA[2]),
+				H2SI.hsiToH2siReals(hsiB[0], hsiB[1], hsiB[2]), 0.5));
+		double[] fromComplexes = H2SI.h2sitoHSI(
+				H2SI.interpolateH2si(H2SI.hsiToH2si(hsiA[0], hsiA[1], hsiA[2]), H2SI.hsiToH2si(hsiB[0], hsiB[1], hsiB[2]), 0.5));
+
+		assertEquals(expectedS, fromReals[1], TOLERANCE);
+		assertEquals(expectedI, fromReals[2], TOLERANCE);
+		assertEquals(expectedS, fromComplexes[1], TOLERANCE);
+		assertEquals(expectedI, fromComplexes[2], TOLERANCE);
+	}
+
+	private static double[] toReals(Complex[] c) {
+		return new double[] { c[0].getReal(), c[0].getImaginary(), c[1].getReal(), c[1].getImaginary(), c[2].getReal(),
+				c[2].getImaginary() };
 	}
 
 }

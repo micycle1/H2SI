@@ -97,23 +97,26 @@ public class H2SI {
 	}
 
 	/**
-	 * Linearly interpolate between two H2SI colours.
-	 * 
-	 * @param h2siA
-	 * @param h2siB
-	 * @param t
-	 * @return
+	 * Interpolates between two H2SI colours. The colours are blended linearly and
+	 * the result is rescaled to unit length, since H2SI colours are unit vectors.
+	 *
+	 * @param h2siA the colour at <code>t=0</code>
+	 * @param h2siB the colour at <code>t=1</code>
+	 * @param t     the interpolation fraction, within the range [0, 1]
+	 * @return the interpolated H2SI colour, having unit length
 	 */
 	public static Complex[] interpolateH2si(Complex[] h2siA, Complex[] h2siB, double t) {
 		Complex X1 = h2siA[0].multiply(1 - t).add(h2siB[0].multiply(t));
 		Complex X2 = h2siA[1].multiply(1 - t).add(h2siB[1].multiply(t));
 		Complex X3 = h2siA[2].multiply(1 - t).add(h2siB[2].multiply(t));
-		return new Complex[] { X1, X2, X3 };
+
+		double length = sqrt(X1.norm() + X2.norm() + X3.norm()); // norm() is the squared magnitude
+		return new Complex[] { X1.divide(length), X2.divide(length), X3.divide(length) };
 	}
 
 	public static double[] hsiToH2siReals(double H, double S, double I) {
 		// Performance note: This optimized version uses:
-		// - 4 sqrt calls: sqrt(1-S/2), sqrt((1-I)/I), sqrt(1+x*x), sqrt(S/2)
+		// - 4 sqrt calls: sqrt(1-S/2), sqrt(I), sqrt(1-I), sqrt(S/2)
 		// - 1 cos call: cos(H)
 		// - 1 sin call: sin(H)
 		// Compared to original version with:
@@ -130,13 +133,11 @@ public class H2SI {
 		// Instead of computing angle1 = atan(sqrt((1-I)/I)) and then cos/sin of that
 		// angle,
 		// we can directly compute the cos and sin terms:
-		// If angle1 = atan(x), then:
-		// cos(angle1) = 1/sqrt(1 + x²)
-		// sin(angle1) = x/sqrt(1 + x²)
-		double x = sqrt((1 - I) / I);
-		double denom = sqrt(1 + x * x); // = sqrt(1/I)
-		double first_real = sqrtTerm1 / denom;
-		double first_imag = sqrtTerm1 * x / denom;
+		// cos(angle1) = sqrt(I)
+		// sin(angle1) = sqrt(1 - I)
+		// This avoids dividing by I, which is 0 for black.
+		double first_real = sqrtTerm1 * sqrt(I);
+		double first_imag = sqrtTerm1 * sqrt(1 - I);
 
 		// For second and third complex numbers
 		// Pre-calculate H terms (only need one sin and cos call)
@@ -213,13 +214,31 @@ public class H2SI {
 		return new double[] { H, S, I };
 	}
 
+	/**
+	 * Interpolates between two H2SI colours in their 6-dimensional real form. The
+	 * colours are blended linearly and the result is rescaled to unit length, since
+	 * H2SI colours are unit vectors.
+	 *
+	 * @param realsA the colour at <code>t=0</code>
+	 * @param realsB the colour at <code>t=1</code>
+	 * @param t      the interpolation fraction, within the range [0, 1]
+	 * @return the interpolated H2SI components, having unit length
+	 */
 	public static double[] interpolateH2siReals(double[] realsA, double[] realsB, double t) {
 		double[] result = new double[6];
 		double oneMinusT = 1.0 - t;
 
 		// Linear interpolation for each component
+		double lengthSq = 0;
 		for (int i = 0; i < 6; i++) {
 			result[i] = realsA[i] * oneMinusT + realsB[i] * t;
+			lengthSq += result[i] * result[i];
+		}
+
+		// Rescale to unit length
+		double scale = 1 / sqrt(lengthSq);
+		for (int i = 0; i < 6; i++) {
+			result[i] *= scale;
 		}
 
 		return result;
